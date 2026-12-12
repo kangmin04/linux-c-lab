@@ -1,0 +1,104 @@
+
+
+new_handler.sa_flags = SA_RESETHAND | SA_RESTART;  // sa_flag아니고 sa_flags다 !!! 
+sigset_t blocked; 
+sigemptyset(&blocked); 
+sigaddset(&blocked, SIGQUIT); 
+newhandler.sa_mask = blocked; 
+if(sigaction(SIGINT, &new_handler, NULL ) == -1) {perror("sigaction"); exit(1); }
+
+
+int execute(char* arglist[]){
+    int pid;
+    if((pid = fork()) == -1){perror("fork failed"); exit(1); }
+    if(pid == 0){
+        execvp(arglist[0], arglist); 
+        perror("execvp failed"); 
+        exit(1);
+    }else{
+        wait(&exit_status); 
+        printf("%d", (exit_status >> 8)); 
+    }
+}
+
+// 부모쪽 - 읽는 쪽
+close(pthepipe[1]); 
+if(dup2(thepipe[0], 0) == -1) {oops("could not redirect stdin", 3);}
+close(thepipe[0]); 
+execlp(av[2], av[2], NULL);
+oops(av[2], 4);
+
+
+args1.file_name = av[1]; 
+args1.count = 0; 
+pthread_create(&t1, NULL, count_words, &args1); 
+args2.file_name = av[2]; 
+args2.count = 0; 
+pthread_create(&t2, NULL, count_words, &args2); 
+
+pthread_join(t1, NULL); pthread_join(t1, NULL); 
+printf("%d", args1.count + args2.count)
+
+
+
+int set_ticker(int n_msecs){
+    n_secs = m_secs / 1000; 
+    n_usec = (m_secs % 1000 ) * 1000L; 
+    new_timeset.it_value.tv_sec = n_secs; 
+    new_timeset.it_value.tv_usec = n_usec; 
+    new_timeset.it_interval = new_timeset.it_value; 
+    return setitimer(ITIMER_REAL, &new_timeset, NULL);
+}
+
+
+sigset_t mask, prev; 
+sigemptyset(&mask); sigemptyset(&prev); 
+sigaddset(&mask, SIGINT); 
+sigprocmask(SIG_BLOCK, &mask, &prev); 
+critical(); 
+sigprocmask(SIG_SETMASK, &prev, NULL); 
+// SIG_BLOCK, SIG_UNBLOCK, SIG_SETMASk
+
+if((pid = fork()) == -1){ perror("fork"); exit(1);}
+if(pid == 0){
+    close(1); 
+    fd = creat("userlist", 0644);  // userlist파일이 1
+    execlp("who", "who", NULL); 
+    perror("execlp"); exit(1);
+}else{
+    wait(NULL); 
+}
+
+while((c = getc(fp)) != EOF){
+    if(!isalum(c) && isalnum(prevc)){
+        pthread_mutex_lock(&counter_lock); 
+        total_words++; 
+        pthread_mutex_unlock(&counter_lock); 
+    }
+    prevc = c; 
+}
+
+
+high_8 = (child_status >> 8); 
+low_7 = child_status & 0x7f; 
+bit_7 = child_status & 0x80; 
+
+printf("status: exit=%d, sig=%d, core=%d\n", high_8, low_7, bit_7);
+
+
+
+if(pipe(apipe) == -1){
+    perror("pipe"); exit(1);
+}
+write(apipe[1], msg, strlen(msg)); 
+len = read(apipe[0], buf, BUFSIZ); 
+write(1, buf, len); 
+
+pid = fork(); 
+if(pid == 0){
+    pause(); 
+}else{
+    sleep(2); 
+    kill(pid, SIGINT) 
+    wait(NULL); 
+}
